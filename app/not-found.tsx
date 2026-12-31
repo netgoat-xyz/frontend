@@ -1,63 +1,27 @@
-import Link from 'next/link'
-import Image from 'next/image'
-import { useTranslations } from 'next-intl'
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  description: "The page you were looking for does not exist or has moved.",
+};
 
 export default function NotFound() {
-  const t = useTranslations('ErrorPages.notFound')
-
   return (
-    <div className="relative flex min-h-svh w-full flex-col items-center justify-center overflow-hidden bg-background font-sans text-foreground antialiased">
-      {/* Spacey Grid Background */}
-      <div
-        className="absolute inset-0 z-0 opacity-20"
-        style={{
-          backgroundImage:
-            'linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px)',
-          backgroundSize: '40px 40px',
-        }}
-      />
-
-      {/* Radial Gradient for "Space" Depth */}
-      <div
-        className="absolute inset-0 z-0"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle_at_center, transparent 0%, var(--background) 100%)',
-        }}
-      />
-
-      <div className="z-10 flex max-w-md flex-col items-center space-y-8 px-4 text-center">
-        {/* GIF Container with Glow */}
-        <div className="group relative select-none mx-auto h-64 w-full overflow-hidden rounded-xl border border-border/60 shadow-xl transition-all duration-500 hover:border-border hover:shadow-2xl">
-          <Image
-            src="https://c.tenor.com/zXCbu7b7qA8AAAAd/tenor.gif"
-            alt={t('imageAlt')}
-            fill
-            className="object-cover opacity-90 w-full transition-opacity duration-500 group-hover:opacity-100"
-            unoptimized
-          />
-        </div>
-
-        <div className="space-y-4">
-          <h1 className="text-6xl font-extrabold tracking-tighter text-transparent bg-clip-text bg-linear-to-b from-foreground to-muted-foreground">
-            404
-          </h1>
-          <h2 className="text-2xl font-medium tracking-tight text-foreground">
-            {t('title')}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t('description')}
-          </p>
-        </div>
-
-        {/* Vercel-style Button */}
-        <Link
-          href="/dashboard"
-          className="rounded-full bg-primary px-8 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          {t('action')}
-        </Link>
-      </div>
-    </div>
-  )
+    <main className="flex min-h-svh flex-col items-center justify-center gap-4 px-6 text-center">
+      <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">
+        404
+      </p>
+      <h1 className="text-2xl font-semibold tracking-tight">Page not found</h1>
+      <p className="text-muted-foreground max-w-md text-sm">
+        The page you were looking for does not exist or has moved.
+      </p>
+      <Link
+        href="/"
+        className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium"
+      >
+        Back to home
+      </Link>
+    </main>
+  );
 }
