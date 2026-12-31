@@ -19,10 +19,10 @@ import { cn } from "@/lib/utils";
 const GITHUB_URL = "https://github.com/netgoat-xyz/netgoat";
 
 const NAV_LINKS = [
-  { href: "#features", label: "Features" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#self-host", label: "Self-host" },
-  { href: "#integrations", label: "Integrations" },
+  { href: "/#features", label: "Features" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#self-host", label: "Self-host" },
+  { href: "/#integrations", label: "Integrations" },
 ];
 
 /**
@@ -59,13 +59,13 @@ export function SiteHeader() {
 
         <nav aria-label="Primary" className="hidden items-center md:flex">
           {NAV_LINKS.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
               className="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors duration-(--duration-quick) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -102,7 +102,7 @@ export function SiteHeader() {
               {NAV_LINKS.map((link) => (
                 <MenuLinkItem
                   key={link.href}
-                  render={<a href={link.href} />}
+                  render={<Link href={link.href} />}
                 >
                   {link.label}
                 </MenuLinkItem>

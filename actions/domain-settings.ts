@@ -13,6 +13,7 @@ import {
   normalizeRoutePolicy,
   normalizeWafRule,
   type AccessMode,
+  type IdentityScope,
 } from "@/lib/control-plane";
 import dbConnect from "@/lib/mongoose";
 import { validateOriginUrl } from "@/lib/validation/domain";
@@ -389,6 +390,7 @@ const accessSchema = z.object({
   subdomain: z.string().min(1).max(63).optional(),
   mode: z.enum(["off", "allowlist", "blocklist", "inherit"]),
   cidrs: z.array(z.string()).max(512),
+  identity: z.enum(["inherit", "owner", "authenticated", "public"]).optional(),
 });
 
 export async function updateAccessControlAction(input: {
@@ -397,7 +399,8 @@ export async function updateAccessControlAction(input: {
   subdomain?: string;
   mode: AccessMode;
   cidrs: string[];
-}): Promise<ActionResult<{ mode: AccessMode; cidrs: string[] }>> {
+  identity?: IdentityScope;
+}): Promise<ActionResult<{ mode: AccessMode; cidrs: string[]; identity: IdentityScope }>> {
   try {
     const parsed = accessSchema.parse(input);
     const { context, domain } = await requireDomain(
@@ -407,7 +410,7 @@ export async function updateAccessControlAction(input: {
     );
 
     const normalized = normalizeAccessControl(
-      { mode: parsed.mode, cidrs: parsed.cidrs },
+      { mode: parsed.mode, cidrs: parsed.cidrs, identity: parsed.identity },
       { allowInherit: Boolean(parsed.subdomain) },
     );
 

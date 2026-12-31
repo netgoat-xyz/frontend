@@ -25,7 +25,7 @@ export function LoginForm() {
     setPending(true);
     setError(null);
 
-    const { error: signInError } = await authClient.signIn.email({
+    const { data, error: signInError } = await authClient.signIn.email({
       email,
       password,
     });
@@ -39,6 +39,24 @@ export function LoginForm() {
       }
       setError(message);
       setPending(false);
+      return;
+    }
+
+    if (
+      data &&
+      typeof data === "object" &&
+      "twoFactorRedirect" in data &&
+      data.twoFactorRedirect
+    ) {
+      setPassword("");
+      setPending(false);
+      toastManager.add({
+        type: "info",
+        title: "Two-factor verification required",
+        description:
+          "Enter the code from your authenticator app to finish signing in.",
+      });
+      router.push("/auth/two-factor");
       return;
     }
 

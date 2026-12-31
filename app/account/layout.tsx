@@ -9,6 +9,7 @@ export const metadata: Metadata = {
     default: "Account",
     template: "%s | Account | NetGoat",
   },
+  robots: { index: false, follow: false },
 };
 
 /**

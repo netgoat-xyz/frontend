@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
+
 import { requireUser } from "@/lib/auth-guards";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 /**
  * Auth gate for the whole dashboard area. The visual shell lives in the

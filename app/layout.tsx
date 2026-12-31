@@ -3,6 +3,15 @@ import { Geist_Mono, Inter } from "next/font/google";
 import localFont from "next/font/local";
 
 import { AppProviders } from "@/app/providers";
+import {
+  APPLE_ICON,
+  OG_IMAGE,
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+  SITE_TITLE,
+  siteUrl,
+} from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -21,25 +30,68 @@ const calSans = localFont({
   fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3002";
+const socialImage = {
+  url: OG_IMAGE.url,
+  type: OG_IMAGE.type,
+  width: OG_IMAGE.width,
+  height: OG_IMAGE.height,
+  alt: OG_IMAGE.alt,
+};
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(siteUrl()),
   title: {
-    default: "NetGoat — Reverse proxy, DNS, SSL and WAF in one panel",
-    template: "%s | NetGoat",
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Blazing-fast, self-hostable reverse proxy and traffic manager with Cloudflare-like features: DNS, SSL, WAF, analytics and more.",
-  applicationName: "NetGoat",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: SITE_KEYWORDS,
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  robots: {
+    googleBot: {
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  icons: {
+    icon: [
+      {
+        url: "/favicon.ico",
+        type: "image/x-icon",
+        sizes: "any",
+      },
+      {
+        url: "/icons/icon-192.png",
+        type: "image/png",
+        sizes: "192x192",
+      },
+    ],
+    apple: [
+      {
+        url: APPLE_ICON.url,
+        sizes: `${APPLE_ICON.width}x${APPLE_ICON.height}`,
+        type: "image/png",
+      },
+    ],
+  },
+  manifest: "/manifest.webmanifest",
   openGraph: {
     type: "website",
-    siteName: "NetGoat",
-    images: ["/og.png"],
+    locale: "en_US",
+    url: "/",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [socialImage],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/twitter_og.png"],
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [socialImage],
   },
 };
 

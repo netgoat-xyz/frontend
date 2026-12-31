@@ -5,6 +5,7 @@ import { requireAdminPage } from "@/lib/auth-guards";
 
 export const metadata: Metadata = {
   title: { default: "Admin", template: "%s | NetGoat Admin" },
+  robots: { index: false, follow: false },
 };
 
 /**

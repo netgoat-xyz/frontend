@@ -41,6 +41,12 @@ const AccessControlSchema = new Schema(
       default: "off",
     },
     cidrs: { type: [String], default: [] },
+    // Identity scope is an authorization boundary read by the edge agent.
+    // It must be declared here or Mongoose strips it on save.
+    identity: {
+      type: String,
+      enum: ["inherit", "owner", "authenticated", "public"],
+    },
   },
   { _id: false },
 );
@@ -171,6 +177,7 @@ export type SubdomainWAFRule = Omit<WAFRule, "description">;
 export type DomainAccessControl = {
   mode: "off" | "allowlist" | "blocklist" | "inherit";
   cidrs: string[];
+  identity?: "inherit" | "owner" | "authenticated" | "public";
 };
 
 export type DomainSubdomain = {

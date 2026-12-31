@@ -20,6 +20,28 @@ const nextConfig: NextConfig = {
   experimental: {
     // Enables forbidden()/unauthorized() route interrupts for auth gates.
     authInterrupts: true,
+    // The largest legitimate upload is a 2 MB image plus multipart overhead.
+    // Keep the proxy/route body cap close to that instead of Next's 10 MB
+    // default so unauthenticated bodies cannot buffer more than necessary.
+    proxyClientMaxBodySize: 6 * 1024 * 1024,
+    serverActions: {
+      bodySizeLimit: "6mb",
+    },
+  },
+  async headers() {
+    // Belt-and-braces alongside the page-level `robots` metadata: these
+    // surfaces are private or session-scoped and must never be indexed.
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    return [
+      { source: "/api/:path*", headers: noindex },
+      { source: "/auth/:path*", headers: noindex },
+      { source: "/dashboard/:path*", headers: noindex },
+      { source: "/dashboard", headers: noindex },
+      { source: "/account/:path*", headers: noindex },
+      { source: "/admin/:path*", headers: noindex },
+      { source: "/banned", headers: noindex },
+      { source: "/logout", headers: noindex },
+    ];
   },
 };
 

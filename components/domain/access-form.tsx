@@ -33,6 +33,7 @@ import {
   parseAccessCidrList,
   type AccessControl,
   type AccessMode,
+  type IdentityScope,
 } from "@/lib/control-plane";
 
 const BASE_MODES = ["off", "allowlist", "blocklist"] as const;
@@ -43,6 +44,17 @@ const MODE_LABELS: Record<AccessMode, string> = {
   blocklist: "Blocklist",
   inherit: "Inherit domain access",
 };
+
+const IDENTITY_LABELS: Record<IdentityScope, string> = {
+  inherit: "Default — owner only when this domain belongs to a user",
+  owner: "Owner only",
+  authenticated: "Any signed-in user",
+  public: "Anyone — ignore sign-in",
+};
+
+const IDENTITY_ITEMS = (
+  ["inherit", "owner", "authenticated", "public"] as const
+).map((value) => ({ label: IDENTITY_LABELS[value], value }));
 
 /** Allowlist/blocklist editor for a domain or subdomain. */
 export function AccessForm({
@@ -77,6 +89,7 @@ export function AccessForm({
   );
 
   const [mode, setMode] = useState<AccessMode>(initial.mode);
+  const [identity, setIdentity] = useState<IdentityScope>(initial.identity);
   const [cidrText, setCidrText] = useState(initial.cidrs.join("\n"));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -86,6 +99,7 @@ export function AccessForm({
 
   const dirty =
     mode !== initial.mode ||
+    identity !== initial.identity ||
     parsed.cidrs.join(",") !== [...initial.cidrs].join(",");
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -115,6 +129,7 @@ export function AccessForm({
       subdomain,
       mode,
       cidrs: parsed.cidrs,
+      identity,
     });
 
     setPending(false);
@@ -205,6 +220,33 @@ export function AccessForm({
               </FieldDescription>
             </Field>
           ) : null}
+
+          <Field>
+            <FieldLabel>Who may sign in</FieldLabel>
+            <Select
+              items={IDENTITY_ITEMS}
+              value={identity}
+              onValueChange={(next) =>
+                setIdentity((next as IdentityScope) ?? "inherit")
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {IDENTITY_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+            <FieldDescription>
+              Applies after sign-in. A user-owned domain is reachable only by its
+              owner unless widened here; an IP allowlist also admits the clients
+              it names.
+            </FieldDescription>
+          </Field>
 
           <FormError message={error} />
         </CardContent>

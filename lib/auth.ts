@@ -1,15 +1,19 @@
 import { APIError, betterAuth } from "better-auth";
 import { dash } from "@better-auth/infra";
-import { admin, emailOTP, magicLink } from "better-auth/plugins";
+import { admin, emailOTP, magicLink, twoFactor } from "better-auth/plugins";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { MongoClient } from "mongodb";
 
 import { serverEnv } from "@/lib/env";
-import { APP_NAME, sendEmail } from "@/lib/email";
+import {
+  APP_NAME,
+  sendEmail,
+} from "@/lib/email";
 import { magicLinkEmail, otpEmail } from "@/lib/email/templates";
 import dbConnect from "@/lib/mongoose";
 import Settings from "@/models/Settings";
 import { ensurePersonalTeam } from "@/lib/teams";
+import { getTrustedIpHeaders } from "@/lib/rate-limit";
 
 const env = serverEnv();
 
@@ -95,25 +99,24 @@ const socialProviders = {
 
 export const auth = betterAuth({
   appName: APP_NAME,
-  database: mongodbAdapter(db, { client: authMongo.client }),
-  experimental: {
-    joins: true,
-  },
+  // The bundled Compose stack runs MongoDB as a standalone server, which has no
+  // multi-document transactions. Better Auth otherwise wraps single-use
+  // verification consumes (including the 2FA sign-in challenge) in a
+  // transaction, so enabling 2FA would fail on this deployment shape. Single
+  // row consumes remain atomic through the adapter's findOneAndDelete path.
+  database: mongodbAdapter(db, { client: authMongo.client, transaction: false }),
   trustedOrigins,
   logger: {
     level: env.NODE_ENV === "development" ? "warn" : "error",
   },
 
   advanced: {
-    // Prefer edge/proxy-provided client IP headers before falling back.
+    // Only the address stamped by the panel request guard (`x-netgoat-cip`) is
+    // trusted. Client-supplied headers such as CF-Connecting-IP or
+    // X-Forwarded-For are ignored so they cannot rotate the auth rate-limit
+    // bucket per request.
     ipAddress: {
-      ipAddressHeaders: [
-        "cf-connecting-ip",
-        "x-netgoat-cip",
-        "x-vercel-forwarded-for",
-        "x-forwarded-for",
-        "x-real-ip",
-      ],
+      ipAddressHeaders: getTrustedIpHeaders(),
     },
   },
 
@@ -156,6 +159,9 @@ export const auth = betterAuth({
         });
         await sendEmail({ to: email, ...content });
       },
+    }),
+    twoFactor({
+      issuer: APP_NAME,
     }),
   ],
 

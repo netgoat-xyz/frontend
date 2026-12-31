@@ -27,7 +27,11 @@
         "./*"
       ]
     },
-    "allowJs": true
+    "allowJs": true,
+    "types": [
+      "bun",
+      "node"
+    ]
   },
   "include": [
     "next-env.d.ts",

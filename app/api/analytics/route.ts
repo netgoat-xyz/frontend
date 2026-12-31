@@ -10,6 +10,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
+import { checkRateLimit, extractClientIp } from "@/lib/rate-limit";
 import dbConnect from "@/lib/mongoose";
 import Analytics, { type AnalyticsDevice } from "@/models/Analytics";
 
@@ -17,9 +18,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 16 * 1024;
-const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 240;
-const TRACKER_CAPACITY = 10_000;
+const RATE_WINDOW_MS = 60_000;
 
 const payloadSchema = z.object({
   type: z.enum(["pageview", "web-vital"]),
@@ -32,45 +32,10 @@ const payloadSchema = z.object({
   metricRating: z.string().max(32).optional(),
 });
 
-type RateEntry = { count: number; resetAt: number };
-
-// In-memory window tracker: best effort by design (per-instance, resets on
-// deploy) and bounded in size so it can never grow without limit.
-const globalForRate = globalThis as typeof globalThis & {
-  __analyticsRate?: Map<string, RateEntry>;
-};
-const rateBuckets: Map<string, RateEntry> =
-  globalForRate.__analyticsRate ?? new Map();
-globalForRate.__analyticsRate = rateBuckets;
-
-function isRateLimited(key: string, now: number): boolean {
-  const entry = rateBuckets.get(key);
-
-  if (!entry || entry.resetAt <= now) {
-    if (rateBuckets.size >= TRACKER_CAPACITY) {
-      for (const [bucketKey, bucket] of rateBuckets) {
-        if (bucket.resetAt <= now) rateBuckets.delete(bucketKey);
-      }
-      if (rateBuckets.size >= TRACKER_CAPACITY) rateBuckets.clear();
-    }
-    rateBuckets.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return false;
-  }
-
-  entry.count += 1;
-  return entry.count > RATE_LIMIT;
-}
-
 function detectDevice(userAgent: string): AnalyticsDevice {
   if (/mobile/i.test(userAgent)) return "mobile";
   if (/tablet|ipad/i.test(userAgent)) return "tablet";
   return "desktop";
-}
-
-function clientKey(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim();
-  return ip || request.headers.get("x-real-ip") || "unknown";
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -80,8 +45,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return new NextResponse(null, { status: 413 });
   }
 
-  if (isRateLimited(clientKey(request), Date.now())) {
-    return new NextResponse(null, { status: 429 });
+  const clientIp = extractClientIp(request.headers);
+  const rateLimit = checkRateLimit(`analytics:${clientIp}`, {
+    limit: RATE_LIMIT,
+    windowMs: RATE_WINDOW_MS,
+  });
+  if (!rateLimit.allowed) {
+    return new NextResponse(null, {
+      status: 429,
+      headers: { "retry-after": String(rateLimit.retryAfterSeconds) },
+    });
   }
 
   let body: unknown;

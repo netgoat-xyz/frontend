@@ -6,6 +6,7 @@ import {
   SessionsList,
   type SessionInfo,
 } from "@/components/account/sessions-list";
+import { TwoFactorCard } from "@/components/account/two-factor-card";
 import { auth } from "@/lib/auth";
 import { requireUser } from "@/lib/auth-guards";
 
@@ -23,6 +24,10 @@ export default async function AccountSecurityPage() {
   ]);
 
   const currentToken = current?.session?.token;
+  const twoFactorEnabled = Boolean(
+    (current?.user as { twoFactorEnabled?: boolean } | undefined)
+      ?.twoFactorEnabled,
+  );
 
   const sessionInfos: SessionInfo[] = sessions
     .map((session) => ({
@@ -38,6 +43,7 @@ export default async function AccountSecurityPage() {
   return (
     <div className="flex flex-col gap-6">
       <PasswordForm />
+      <TwoFactorCard initialEnabled={twoFactorEnabled} />
       <SessionsList sessions={sessionInfos} />
     </div>
   );

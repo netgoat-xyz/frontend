@@ -11,6 +11,7 @@ import {
   type ActionResult,
 } from "@/lib/actions";
 import { assertAdmin, getSessionUser } from "@/lib/auth-guards";
+import { checkRateLimit, extractClientIp } from "@/lib/rate-limit";
 import dbConnect from "@/lib/mongoose";
 import Feedback, { FEEDBACK_STATUSES } from "@/models/Feedback";
 
@@ -24,31 +25,6 @@ import Feedback, { FEEDBACK_STATUSES } from "@/models/Feedback";
 
 const FEEDBACK_RATE_WINDOW_MS = 10 * 60 * 1000;
 const FEEDBACK_RATE_LIMIT = 5;
-
-const globalForFeedback = globalThis as typeof globalThis & {
-  __feedbackRate?: Map<string, { count: number; resetAt: number }>;
-};
-const rateBuckets =
-  globalForFeedback.__feedbackRate ?? new Map<string, { count: number; resetAt: number }>();
-globalForFeedback.__feedbackRate = rateBuckets;
-
-function isRateLimited(key: string): boolean {
-  const now = Date.now();
-  const entry = rateBuckets.get(key);
-
-  if (!entry || entry.resetAt <= now) {
-    if (rateBuckets.size >= 5000) {
-      for (const [bucketKey, bucket] of rateBuckets) {
-        if (bucket.resetAt <= now) rateBuckets.delete(bucketKey);
-      }
-    }
-    rateBuckets.set(key, { count: 1, resetAt: now + FEEDBACK_RATE_WINDOW_MS });
-    return false;
-  }
-
-  entry.count += 1;
-  return entry.count > FEEDBACK_RATE_LIMIT;
-}
 
 const submitSchema = z.object({
   message: z
@@ -71,13 +47,12 @@ export async function submitFeedbackAction(input: {
     const parsed = submitSchema.parse(input);
     const requestHeaders = await headers();
 
-    const forwarded = requestHeaders.get("x-forwarded-for");
-    const clientKey =
-      forwarded?.split(",")[0]?.trim() ||
-      requestHeaders.get("x-real-ip") ||
-      "unknown";
-
-    if (isRateLimited(clientKey)) {
+    const clientIp = extractClientIp(requestHeaders);
+    const rateLimit = checkRateLimit(`feedback:${clientIp}`, {
+      limit: FEEDBACK_RATE_LIMIT,
+      windowMs: FEEDBACK_RATE_WINDOW_MS,
+    });
+    if (!rateLimit.allowed) {
       throw new BusinessError(
         "You have sent several messages already — please try again later.",
       );

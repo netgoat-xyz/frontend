@@ -191,14 +191,21 @@ export function normalizeWafRule(input: unknown): NormalizedWafRule {
 
 export const ACCESS_MODES = ["off", "allowlist", "blocklist", "inherit"] as const;
 export const PUBLISHED_ACCESS_MODES = ["off", "allowlist", "blocklist"] as const;
+export const IDENTITY_SCOPES = ["inherit", "owner", "authenticated", "public"] as const;
 
 export type AccessMode = (typeof ACCESS_MODES)[number];
 export type PublishedAccessMode = (typeof PUBLISHED_ACCESS_MODES)[number];
+export type IdentityScope = (typeof IDENTITY_SCOPES)[number];
 
-export type AccessControl = { mode: AccessMode; cidrs: string[] };
+export type AccessControl = {
+  mode: AccessMode;
+  cidrs: string[];
+  identity: IdentityScope;
+};
 export type PublishedAccessControl = {
   mode: PublishedAccessMode;
   cidrs: string[];
+  identity?: Exclude<IdentityScope, "inherit">;
 };
 
 export const MAX_ACCESS_CIDRS = 64;
@@ -292,24 +299,32 @@ export function normalizeAccessControl(
     options.defaultMode ?? (allowInherit ? "inherit" : "off");
 
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return { mode: fallback, cidrs: [] };
+    return { mode: fallback, cidrs: [], identity: "inherit" };
   }
 
-  const raw = value as { mode?: unknown; cidrs?: unknown };
+  const raw = value as { mode?: unknown; cidrs?: unknown; identity?: unknown };
   const mode =
     typeof raw.mode === "string" && (ACCESS_MODES as readonly string[]).includes(raw.mode)
       ? (raw.mode as AccessMode)
       : fallback;
 
+  // "inherit" is the safe default: the agent decides from domain ownership, and
+  // a subdomain without its own scope follows its parent domain.
+  const identity: IdentityScope =
+    typeof raw.identity === "string" &&
+    (IDENTITY_SCOPES as readonly string[]).includes(raw.identity)
+      ? (raw.identity as IdentityScope)
+      : "inherit";
+
   if (mode === "inherit" && !allowInherit) {
-    return { mode: fallback, cidrs: [] };
+    return { mode: fallback, cidrs: [], identity };
   }
 
   const { cidrs } = parseAccessCidrList(
     Array.isArray(raw.cidrs) ? (raw.cidrs as string[]) : undefined,
   );
 
-  return { mode, cidrs: cidrs.slice(0, MAX_ACCESS_CIDRS) };
+  return { mode, cidrs: cidrs.slice(0, MAX_ACCESS_CIDRS), identity };
 }
 
 /**
@@ -327,7 +342,19 @@ export function resolvePublishedAccess(
       ? source.mode
       : "off";
 
-  return { mode, cidrs: mode === "off" ? [] : source.cidrs };
+  // Identity inherits independently: a subdomain with its own IP filter still
+  // belongs to its parent domain's owner.
+  const identity =
+    subdomain && subdomain.identity !== "inherit"
+      ? subdomain.identity
+      : domain.identity;
+
+  const published: PublishedAccessControl = {
+    mode,
+    cidrs: mode === "off" ? [] : source.cidrs,
+  };
+  if (identity && identity !== "inherit") published.identity = identity;
+  return published;
 }
 
 /* -------------------------------------------------------------------------- */

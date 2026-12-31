@@ -10,6 +10,7 @@ import { useState } from "react";
 
 import { updateSettingsAction } from "@/actions/admin-settings";
 import { FormError } from "@/components/auth/auth-card";
+import { AbuseDetectionSettings } from "@/components/admin/abuse-detection-settings";
 import { DynamicRulesSettings } from "@/components/admin/dynamic-rules-settings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -210,6 +211,7 @@ export function SettingsForm({ initialSettings }: { initialSettings: AdminSettin
           <TabsTrigger value="banner">Banner</TabsTrigger>
           <TabsTrigger value="experiments">Experiments</TabsTrigger>
           <TabsTrigger value="edge-rules">Edge rules</TabsTrigger>
+          <TabsTrigger value="abuse-detection">Abuse detection</TabsTrigger>
           <TabsTrigger value="integrations">Integrations</TabsTrigger>
         </TabsList>
 
@@ -521,6 +523,10 @@ export function SettingsForm({ initialSettings }: { initialSettings: AdminSettin
 
         <TabsContent value="edge-rules" className="mt-4">
           <DynamicRulesSettings initialConfig={settings.dynamicRules} />
+        </TabsContent>
+
+        <TabsContent value="abuse-detection" className="mt-4">
+          <AbuseDetectionSettings initialConfig={settings.abuseDetection} />
         </TabsContent>
 
         <TabsContent value="integrations" className="mt-4">

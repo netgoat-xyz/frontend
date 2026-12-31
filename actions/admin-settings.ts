@@ -9,6 +9,11 @@ import {
   type DynamicRulesConfig,
 } from "@/lib/agent-config";
 import {
+  normalizeAbuseDetectionConfig,
+  validateAbuseDetectionConfig,
+  type AbuseDetectionConfig,
+} from "@/lib/abuse-detection";
+import {
   BusinessError,
   toActionResult,
   type ActionResult,
@@ -73,5 +78,32 @@ export async function updateDynamicRulesAction(
     return { ok: true, data: normalized };
   } catch (error) {
     return toActionResult(error, "Could not save the dynamic rules.");
+  }
+}
+
+export async function updateAbuseDetectionAction(
+  input: unknown,
+): Promise<ActionResult<AbuseDetectionConfig>> {
+  try {
+    await assertAdmin();
+
+    const errors = validateAbuseDetectionConfig(input);
+    if (errors.length > 0) {
+      throw new BusinessError(errors.join(" "));
+    }
+
+    const normalized = normalizeAbuseDetectionConfig(input);
+    await dbConnect();
+
+    await Settings.findOneAndUpdate(
+      {},
+      { $set: { "agentConfig.abuse_detection": normalized } },
+      { upsert: true, setDefaultsOnInsert: true },
+    );
+
+    revalidatePath("/admin/settings");
+    return { ok: true, data: normalized };
+  } catch (error) {
+    return toActionResult(error, "Could not save the abuse detection settings.");
   }
 }

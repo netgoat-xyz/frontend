@@ -4,6 +4,10 @@ import {
   normalizeDynamicRulesConfig,
   type DynamicRulesConfig,
 } from "@/lib/agent-config";
+import {
+  normalizeAbuseDetectionConfig,
+  type AbuseDetectionConfig,
+} from "@/lib/abuse-detection";
 import { bannerVariantOrDefault, type BannerVariant } from "@/lib/banner-variants";
 import dbConnect from "@/lib/mongoose";
 import Settings from "@/models/Settings";
@@ -120,6 +124,7 @@ export const getPublicSettings = cache(async (): Promise<PublicSettings> => {
 
 export type AdminSettings = SettingsUpdateShape & {
   dynamicRules: DynamicRulesConfig;
+  abuseDetection: AbuseDetectionConfig;
 };
 
 type SettingsUpdateShape = {
@@ -184,5 +189,6 @@ export async function getAdminSettings(): Promise<AdminSettings> {
       ? (value.featureFlags as PublicFeatureFlag[])
       : [],
     dynamicRules: normalizeDynamicRulesConfig(agentConfig.dynamic_rules),
+    abuseDetection: normalizeAbuseDetectionConfig(agentConfig.abuse_detection),
   };
 }

@@ -7,7 +7,11 @@ let resendClient: Resend | null = null;
 
 function resend(): Resend {
   if (!resendClient) {
-    resendClient = new Resend(serverEnv().RESEND_APIKEY);
+    const apiKey = serverEnv().RESEND_APIKEY;
+    if (!apiKey) {
+      throw new Error("RESEND_APIKEY is required to send email.");
+    }
+    resendClient = new Resend(apiKey);
   }
   return resendClient;
 }

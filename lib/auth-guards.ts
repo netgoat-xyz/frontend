@@ -25,6 +25,7 @@ export type SessionUser = {
   role?: string | null;
   banned?: boolean | null;
   emailVerified?: boolean | null;
+  twoFactorEnabled?: boolean | null;
 };
 
 export async function getSession() {

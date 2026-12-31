@@ -19,8 +19,8 @@ const serverEnvSchema = z.object({
   BETTER_AUTH_URL: z.string().url().optional(),
   NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
 
-  // Email
-  RESEND_APIKEY: z.string().min(1, "RESEND_APIKEY is required"),
+  // Email (optional at boot; sending fails loudly if unset)
+  RESEND_APIKEY: z.string().optional(),
   EMAIL_FROM: z.string().min(3).default("noreply@netgoat.app"),
 
   // Control plane / edge agent API

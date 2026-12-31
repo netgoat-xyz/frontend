@@ -8,31 +8,89 @@ import { IntegrationWall } from "@/components/marketing/integration-wall";
 import { SelfHost } from "@/components/marketing/self-host";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
+import {
+  absoluteUrl,
+  DISCORD_URL,
+  GITHUB_URL,
+  LICENSE_URL,
+  OG_IMAGE,
+  pageMetadata,
+  serializeJsonLd,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  siteUrl,
+} from "@/lib/seo";
 
-const TITLE =
-  "NetGoat — reverse proxy, DNS, TLS and WAF in one panel you own";
-const DESCRIPTION =
-  "A self-hosted edge panel: reverse proxy routes, DNS records, automatic TLS, a readable WAF and live traffic analytics. Run it on your own hardware.";
+const TITLE = SITE_TITLE;
+const DESCRIPTION = SITE_DESCRIPTION;
 
-export const metadata: Metadata = {
-  title: { absolute: TITLE },
+export const metadata: Metadata = pageMetadata({
+  title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: TITLE,
-    description: DESCRIPTION,
-    url: "/",
-  },
-};
+  path: "/",
+  absoluteTitle: true,
+});
+
+const SITE_ORIGIN = siteUrl();
+const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
+const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
+const SOFTWARE_ID = `${SITE_ORIGIN}/#software`;
 
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "NetGoat",
-  applicationCategory: "DeveloperApplication",
-  operatingSystem: "Linux, macOS, Windows",
-  description: DESCRIPTION,
-  url: "/",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": ORGANIZATION_ID,
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      logo: {
+        "@type": "ImageObject",
+        url: absoluteUrl("/icons/icon-512.png"),
+        width: 512,
+        height: 512,
+      },
+      sameAs: [GITHUB_URL, DISCORD_URL],
+    },
+    {
+      "@type": "WebSite",
+      "@id": WEBSITE_ID,
+      url: absoluteUrl("/"),
+      name: SITE_NAME,
+      description: DESCRIPTION,
+      inLanguage: "en",
+      publisher: { "@id": ORGANIZATION_ID },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": SOFTWARE_ID,
+      name: SITE_NAME,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Linux, macOS, Windows",
+      description: DESCRIPTION,
+      url: absoluteUrl("/"),
+      image: absoluteUrl(OG_IMAGE.url),
+      license: LICENSE_URL,
+      isAccessibleForFree: true,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+        url: absoluteUrl("/"),
+      },
+      featureList: [
+        "Reverse proxy routes",
+        "DNS record management",
+        "Automatic TLS certificates",
+        "Web application firewall (WAF)",
+        "Live traffic analytics",
+        "Team-scoped access control",
+      ],
+      publisher: { "@id": ORGANIZATION_ID },
+      sameAs: [GITHUB_URL],
+    },
+  ],
 };
 
 export default function LandingPage() {
@@ -55,7 +113,7 @@ export default function LandingPage() {
       <SiteFooter />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(STRUCTURED_DATA) }}
       />
     </div>
   );

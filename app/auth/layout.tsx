@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AuthBrandPanel } from "@/components/auth/auth-brand-panel";
 import { NetgoatLogo } from "@/components/brand/netgoat-logo";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default function AuthLayout({
   children,

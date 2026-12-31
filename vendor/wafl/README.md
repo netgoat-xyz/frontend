@@ -8,8 +8,8 @@ type checker, reference evaluator, and the shared conformance suite.
 It does **not** yet contain the MongoDB models, control-plane API, browser
 editor, edge artifact pipeline, or SFT generator. Those are milestones 2–6.
 The dashboard now validates WAFL rules before saving, and stream-server compiles
-the supported request-field subset into the Go agent's bounded WAFScript
-runtime. This bridge is not yet the signed artifact pipeline described in
+the supported request-field subset into the Go agent's bounded WAFL runtime.
+This bridge is not yet the signed artifact pipeline described in
 milestone 4.
 
 > Naming: the draft circulated as both `GWL-X` and `WAFL`. This package uses

@@ -15,10 +15,12 @@ import path from "node:path";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { getSessionUser } from "@/lib/auth-guards";
+import { checkRateLimit, extractClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+const UPLOAD_RATE_LIMIT = { limit: 30, windowMs: 60_000 };
 
 type SniffedImage = { extension: string; mime: string };
 
@@ -78,6 +80,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json(
       { ok: false, error: "Admin access required." },
       { status: 403 },
+    );
+  }
+
+  const rateLimit = checkRateLimit(
+    `upload:${user.id || extractClientIp(request.headers)}`,
+    UPLOAD_RATE_LIMIT,
+  );
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many uploads. Try again shortly." },
+      {
+        status: 429,
+        headers: { "retry-after": String(rateLimit.retryAfterSeconds) },
+      },
     );
   }
 
