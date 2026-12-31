@@ -1,80 +1,120 @@
-import dynamic from "next/dynamic";
+import type { Metadata } from "next";
 
-import Header from "@/components/interface/homescreen/header";
-import HeroContent from "@/components/interface/homescreen/hero-content";
-import ShaderBackground from "@/components/interface/homescreen/shader-background";
-import ScrollIndicator from "@/components/interface/homescreen/scroll-indicator";
-import LaunchWrapper from "@/components/interface/homescreen/launch-wrapper";
-import { getExperiments } from "@/actions/experiments";
-import { getGitHubStats } from "@/actions/github";
+import { CtaBand } from "@/components/marketing/cta-band";
+import { FeatureGrid } from "@/components/marketing/feature-grid";
+import { Hero } from "@/components/marketing/hero";
+import { HowItWorks } from "@/components/marketing/how-it-works";
+import { IntegrationWall } from "@/components/marketing/integration-wall";
+import { SelfHost } from "@/components/marketing/self-host";
+import { SiteFooter } from "@/components/marketing/site-footer";
+import { SiteHeader } from "@/components/marketing/site-header";
+import {
+  absoluteUrl,
+  DISCORD_URL,
+  GITHUB_URL,
+  LICENSE_URL,
+  OG_IMAGE,
+  pageMetadata,
+  serializeJsonLd,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  siteUrl,
+} from "@/lib/seo";
 
-const Features = dynamic(
-  () => import("@/components/interface/homescreen/features"),
-  { ssr: true }
-);
-const Stats = dynamic(
-  () => import("@/components/interface/homescreen/stats"),
-  { ssr: true }
-);
-const Brands = dynamic(
-  () => import("@/components/interface/homescreen/brands"),
-  { ssr: true }
-);
-const HowItWorks = dynamic(
-  () => import("@/components/interface/homescreen/how-it-works"),
-  { ssr: true }
-);
-const CallToAction = dynamic(
-  () => import("@/components/interface/homescreen/cta"),
-  { ssr: true }
-);
-const Footer = dynamic(
-  () => import("@/components/interface/homescreen/footer"),
-  { ssr: true }
-);
+const TITLE = SITE_TITLE;
+const DESCRIPTION = SITE_DESCRIPTION;
 
-export default async function ShaderShowcase() {
-  const [flags, githubStats] = await Promise.all([
-    getExperiments(),
-    getGitHubStats(),
-  ]);
+export const metadata: Metadata = pageMetadata({
+  title: TITLE,
+  description: DESCRIPTION,
+  path: "/",
+  absoluteTitle: true,
+});
 
-  if (flags["fuhThisShit"]) {
-    return <p>Fuh all this</p>;
-  }
+const SITE_ORIGIN = siteUrl();
+const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
+const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
+const SOFTWARE_ID = `${SITE_ORIGIN}/#software`;
 
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": ORGANIZATION_ID,
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      logo: {
+        "@type": "ImageObject",
+        url: absoluteUrl("/icons/icon-512.png"),
+        width: 512,
+        height: 512,
+      },
+      sameAs: [GITHUB_URL, DISCORD_URL],
+    },
+    {
+      "@type": "WebSite",
+      "@id": WEBSITE_ID,
+      url: absoluteUrl("/"),
+      name: SITE_NAME,
+      description: DESCRIPTION,
+      inLanguage: "en",
+      publisher: { "@id": ORGANIZATION_ID },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": SOFTWARE_ID,
+      name: SITE_NAME,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Linux, macOS, Windows",
+      description: DESCRIPTION,
+      url: absoluteUrl("/"),
+      image: absoluteUrl(OG_IMAGE.url),
+      license: LICENSE_URL,
+      isAccessibleForFree: true,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+        url: absoluteUrl("/"),
+      },
+      featureList: [
+        "Reverse proxy routes",
+        "DNS record management",
+        "Automatic TLS certificates",
+        "Web application firewall (WAF)",
+        "Live traffic analytics",
+        "Team-scoped access control",
+      ],
+      publisher: { "@id": ORGANIZATION_ID },
+      sameAs: [GITHUB_URL],
+    },
+  ],
+};
+
+export default function LandingPage() {
   return (
-    <ShaderBackground>
-      <div className="relative min-h-svh flex flex-col">
-        <Header />
-        <div className="grow relative w-full">
-          <HeroContent />
-          <LaunchWrapper>
-            <ScrollIndicator />
-          </LaunchWrapper>
-        </div>
-      </div>
-
-      <LaunchWrapper>
-        <div
-          id="content-start"
-          className="relative z-10"
-        >
-          <Stats
-            initialStats={{
-              commits: githubStats.commits,
-              stars: githubStats.stars,
-              contributors: githubStats.contributors,
-            }}
-          />
-          <Features />
-          <Brands />
-          <HowItWorks />
-          <CallToAction />
-        </div>
-      </LaunchWrapper>
-
-      <Footer />
-    </ShaderBackground>
+    <div data-marketing className="relative min-h-svh">
+      <div
+        data-marketing-top
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-px"
+      />
+      <SiteHeader />
+      <main>
+        <Hero />
+        <FeatureGrid />
+        <HowItWorks />
+        <SelfHost />
+        <IntegrationWall />
+        <CtaBand />
+      </main>
+      <SiteFooter />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(STRUCTURED_DATA) }}
+      />
+    </div>
   );
 }
