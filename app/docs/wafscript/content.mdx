@@ -1,0 +1,47 @@
+# WAF rules (WAFL)
+
+NetGoat WAF rules use **WAFL 1.0** (Web Application Firewall Language), a
+declarative, three-valued policy language evaluated natively by the Go edge
+agent. The full language reference and schema live in `packages/wafl/README.md`
+and `packages/wafl/schema/`.
+
+## Write a rule
+
+In the UI provide a boolean WAFL expression, an action (BLOCK, LOG, ALLOW, or
+CHALLENGE), and an optional priority. The stream server validates the
+expression and publishes the original WAFL unchanged to the agent, which
+compiles the active rules into a policy on load and reload.
+
+```text
+request.path starts_with "/admin"
+request.method == "POST" and request.path starts_with "/api"
+request.query["q"] matches "(?i)union\\s+select"
+```
+
+## Request fields
+
+- `request.method`, `request.path`, `request.host`, `request.scheme`
+- `request.query["name"]`, `request.headers["Name"]`
+- `request.body` (inspected on demand, capped at 256 KiB), `request.size`
+- `client.ip`, `tls.version`, `request.id`, `request.timestamp`
+
+## Operators
+
+- Logical: `and`, `or`, `not` (three-valued: only `true` matches a rule)
+- Comparison: `==`, `!=`, `<`, `<=`, `>`, `>=`
+- String: `contains`, `starts_with`, `ends_with`, `matches`
+- Membership: `in`, `not in` (CIDR or named datasets)
+
+`matches` patterns are string literals analyzed for unsafe constructs and
+compiled with Go's RE2 `regexp` engine.
+
+## Evaluation order
+
+1. Rules run by descending priority, then ascending rule ID.
+2. `allow`, `block`, `challenge`, and `redirect` stop evaluation.
+3. `log` and `rate_limit` continue to the next rule.
+4. Invalid rules reject the whole policy reload; the previous policy stays
+   active.
+
+The Rules page shows **average eval time** per rule after the agent has
+reported samples.
