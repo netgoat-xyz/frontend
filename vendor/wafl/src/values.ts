@@ -30,32 +30,37 @@ export function parseIpv6(input: string): IpBytes | null {
   const doubleColon = input.split("::");
   if (doubleColon.length > 2) return null;
 
+  const expandIPv4Tail = (parts: string[]): string[] | null => {
+    if (parts.length === 0) return parts;
+    const last = parts[parts.length - 1]!;
+    if (!last.includes(".")) return parts;
+    const v4 = parseIpv4(last);
+    if (!v4) return null;
+    return [
+      ...parts.slice(0, -1),
+      (((v4[0]! << 8) | v4[1]!) >>> 0).toString(16),
+      (((v4[2]! << 8) | v4[3]!) >>> 0).toString(16),
+    ];
+  };
+
   let groups: string[];
   if (doubleColon.length === 2) {
-    const left = doubleColon[0] === "" ? [] : doubleColon[0]!.split(":");
-    const right = doubleColon[1] === "" ? [] : doubleColon[1]!.split(":");
+    const rawLeft = doubleColon[0] === "" ? [] : doubleColon[0]!.split(":");
+    const rawRight = doubleColon[1] === "" ? [] : doubleColon[1]!.split(":");
+    const left = expandIPv4Tail(rawLeft);
+    if (!left) return null;
+    const right = expandIPv4Tail(rawRight);
+    if (!right) return null;
     const missing = 8 - left.length - right.length;
     if (missing < 1) return null;
     groups = [...left, ...new Array<string>(missing).fill("0"), ...right];
   } else {
-    groups = input.split(":");
-    if (groups.length !== 8) return null;
+    const expanded = expandIPv4Tail(input.split(":"));
+    if (!expanded) return null;
+    groups = expanded;
   }
 
   if (groups.length !== 8) return null;
-
-  // Embedded IPv4 tail, e.g. ::ffff:192.168.1.1
-  const last = groups[7]!;
-  if (last.includes(".")) {
-    const v4 = parseIpv4(last);
-    if (!v4) return null;
-    groups = [
-      ...groups.slice(0, 7),
-      (((v4[0]! << 8) | v4[1]!) >>> 0).toString(16),
-      (((v4[2]! << 8) | v4[3]!) >>> 0).toString(16),
-    ];
-  }
-
   if (!groups.every((g) => HEX_GROUP.test(g))) return null;
 
   const out = new Uint8Array(16);

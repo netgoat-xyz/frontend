@@ -214,7 +214,7 @@ export function WafManager({
         <CardHeader>
           <CardTitle>Add a rule</CardTitle>
           <CardDescription>
-            WAFL conditions are checked before saving and compiled for the edge agent.
+            WAFL conditions are validated before saving and evaluated by the edge agent.
           </CardDescription>
         </CardHeader>
         <CardContent>

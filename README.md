@@ -37,7 +37,7 @@ branch is wired as the production `frontend` service in Compose;
   (`owner`, `admin`, `billing_manager`, `member`, `viewer`) map to a permission
   matrix, and every new user gets a personal team.
 - **Full domain and edge control.** Manage DNS records, TLS certificates,
-  WAFL 1.0 WAF rules (and legacy compiled expressions), IP/identity access
+  WAFL 1.0 WAF rules validated before publishing to agents, IP/identity access
   policies, reverse proxy configurations, route policies, analytics, logs, and
   domain settings.
 - **Modern authentication.** Better Auth provides email/password sign-up with
@@ -222,7 +222,7 @@ every request passes through `server-guard.mjs` first.
 | --- | --- | --- |
 | `User` | `user` (Better Auth compatible) | `role`, `banned`/`banReason`/`banExpires`, experiments, domain caps/stats, unique email |
 | `Team` | `teams` | Capability list, built-in roles and permission matrix, members, invites |
-| `Domain` | `domains` | Unique partial indexes on team+domain and user+domain; embedded WAF rules (`language` `wafl` or legacy expression, `action` `BLOCK`/`ALLOW`/`LOG`, priority, enabled), access control (`off`/`allowlist`/`blocklist`/`inherit`, CIDRs, identity modes), subdomains, reverse proxies, route policy, verification, stats |
+| `Domain` | `domains` | Unique partial indexes on team+domain and user+domain; embedded WAF rules (`language` `wafl`, `action` `BLOCK`/`ALLOW`/`LOG`, priority, enabled), access control (`off`/`allowlist`/`blocklist`/`inherit`, CIDRs, identity modes), subdomains, reverse proxies, route policy, verification, stats |
 | `DNSRecord` | `dnsrecords` | Domain, type, name, value, TTL, priority, proxied, active; read by `stream-server` |
 | `ProxyConfig` | `proxyconfigs` | Team/domain/name, subdomain, upstreams, load balancing, health checks, timeouts, keepalive, TLS settings, headers, rewrites, buffering, retries, WebSocket flag, stats, enabled |
 | `Settings` | `settings` | Single unkeyed document: site name, registration, maintenance mode, Sentry, feature flags, limits, banner, `agentConfig` (including `dynamic_rules` and `abuse_detection`), plugin snapshot, legacy fields |

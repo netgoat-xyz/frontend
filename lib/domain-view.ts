@@ -15,7 +15,7 @@ import type { ProxyConfigDocument } from "@/models/ProxyConfig";
 export type ClientWafRule = {
   name: string;
   expression: string;
-  language?: "wafl" | "wafscript";
+  language?: "wafl";
   action: "BLOCK" | "ALLOW" | "LOG";
   priority: number;
   enabled: boolean;

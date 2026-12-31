@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { HydratedDocument } from "mongoose";
 import { z } from "zod";
-import { compileAgentExpression } from "@netgoat/wafl";
+import { parseExpression, typecheck } from "@netgoat/wafl";
 
 import { DomainError, toActionResult, type ActionResult } from "@/lib/actions";
 import { assertTeamAccess, type TeamContext } from "@/lib/auth-guards";
@@ -278,7 +278,7 @@ const wafAddSchema = z.object({
   rule: z.object({
     name: z.string(),
     expression: z.string(),
-    language: z.enum(["wafl", "wafscript"]).default("wafl"),
+    language: z.enum(["wafl"]).default("wafl"),
     action: z.enum(["BLOCK", "ALLOW", "LOG"]).optional(),
     priority: z.number().int().min(0).max(100_000).optional(),
     enabled: z.boolean().optional(),
@@ -293,7 +293,7 @@ export async function addWafRuleAction(input: {
   rule: {
     name: string;
     expression: string;
-    language?: "wafl" | "wafscript";
+    language?: "wafl";
     action?: "BLOCK" | "ALLOW" | "LOG";
     priority?: number;
     enabled?: boolean;
@@ -307,10 +307,16 @@ export async function addWafRuleAction(input: {
       parsed.domainId,
     );
 
-    if (parsed.rule.language === "wafl") {
-      const compiled = compileAgentExpression(parsed.rule.expression);
-      const error = compiled.diagnostics.find((diagnostic) => diagnostic.severity === "error");
-      if (error) throw new DomainError(`${error.code}: ${error.message}`);
+    const parsedExpression = parseExpression(parsed.rule.expression);
+    const checked = typecheck(parsedExpression.expression);
+    const error = [...parsedExpression.diagnostics, ...checked.diagnostics].find(
+      (diagnostic) => diagnostic.severity === "error",
+    );
+    if (error) throw new DomainError(`${error.code}: ${error.message}`);
+    if (checked.typed.type !== "boolean") {
+      throw new DomainError(
+        `TYPE_MISMATCH: Rule expression must evaluate to a boolean, found ${checked.typed.type}.`,
+      );
     }
     const rule = { ...normalizeWafRule(parsed.rule), language: parsed.rule.language };
 

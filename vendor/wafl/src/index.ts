@@ -8,4 +8,3 @@ export * from "./regex";
 export * from "./token";
 export * from "./typechecker";
 export * from "./values";
-export * from "./agent-compat";

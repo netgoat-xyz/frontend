@@ -1,16 +1,18 @@
 # WAFL 1.0 — language core
 
 WAFL (Web Application Firewall Language) is the database-backed, declarative
-policy language for NetGoat. This package is **milestone 1** of the
-specification: the formal grammar, field/operator/action schema, lexer, parser,
-type checker, reference evaluator, and the shared conformance suite.
+policy language for NetGoat. This package is the TypeScript reference
+implementation: the formal grammar, field/operator/action schema, lexer, parser,
+type checker, reference evaluator, policy layer, and shared conformance suite.
 
-It does **not** yet contain the MongoDB models, control-plane API, browser
-editor, edge artifact pipeline, or SFT generator. Those are milestones 2–6.
-The dashboard now validates WAFL rules before saving, and stream-server compiles
-the supported request-field subset into the Go agent's bounded WAFL runtime.
-This bridge is not yet the signed artifact pipeline described in
-milestone 4.
+The Go runtime lives in the top-level `wafl/` module (`netgoat.xyz/wafl`). It
+implements the same language and executes WAFL policies natively in the edge
+agent, enforcing `matches` patterns with Go's RE2 `regexp` engine. Both
+runtimes are validated against `conformance/expressions.json`.
+
+The dashboard and stream server validate WAFL rules before saving or
+publishing, and the agent compiles the active rule set into one immutable
+policy. The full signed-artifact pipeline (milestone 4) is still pending.
 
 > Naming: the draft circulated as both `GWL-X` and `WAFL`. This package uses
 > WAFL; the language version string is `"1.0"`. Renaming is a mechanical
@@ -29,7 +31,7 @@ src/typechecker.ts       Field/operator/dataset typing, suggestions
 src/regex.ts             Bounded-regex static analysis
 src/evaluator.ts         Three-valued reference evaluator + traces
 src/policy.ts            Policy compilation, ordering, decisions, simulation
-conformance/expressions.json   Cross-runtime fixtures
+conformance/expressions.json   Cross-runtime fixtures (also run by the Go module)
 ```
 
 ## Quick start
@@ -37,6 +39,9 @@ conformance/expressions.json   Cross-runtime fixtures
 ```bash
 bun test            # 91 tests
 bun run conformance # standalone fixture runner, exits non-zero on mismatch
+
+cd ../../wafl
+go test ./...       # Go rules, policy, HTTP binding, and conformance fixtures
 ```
 
 ```ts
@@ -158,10 +163,9 @@ precompiled. The reference implementation rejects:
 - patterns longer than 512 characters
 
 JavaScript has no RE2-equivalent engine, so this is defense in depth, not a
-formal linear-time guarantee. The normative bounded engine is Rust's `regex`
-crate (or Go's `regexp`, which has the same RE2 lineage). The TypeScript
-implementation is for the editor, the API, and conformance — not for the
-per-request data path.
+formal linear-time guarantee. The normative bounded engine is Go's `regexp`
+(RE2 lineage) in the `wafl/` runtime; the TypeScript implementation is for the
+editor, API validation, and conformance — not the per-request data path.
 
 ## Stable diagnostic codes
 
@@ -188,16 +192,12 @@ Resolved in this implementation:
 7. **`request.timestamp` typed as integer epoch milliseconds**, because the
    draft's type list has no timestamp type.
 
-Still needs a product decision:
+Still open:
 
-1. **Rust is not in the stack.** `netgoat` and `cass` are Go; only `frontend`
-   is TypeScript. A Rust evaluator means introducing a new runtime (FFI or
-   sidecar). The pragmatic choice is a **Go** evaluator sharing these fixtures.
-2. **Where the control plane lives.** The spec prefers Mongoose, but `cass` is
-   Go and `frontend` already depends on Mongoose. The policy API can live in
-   the Next.js app (Mongoose, matching the draft) or in `cass` (official Go
-   driver). This affects milestone 2.
-3. **`not` precedence.** Spec-literal is implemented; flipping it is a
+1. **Where the control plane lives.** The spec prefers Mongoose, and the
+   dashboard already depends on Mongoose; policy validation can live there or
+   move to a dedicated service. This affects milestone 2.
+2. **`not` precedence.** Spec-literal is implemented; flipping it is a
    one-line change and probably the better language design.
 
 ## Roadmap
@@ -207,6 +207,6 @@ Still needs a product decision:
 | 1 | Grammar, schema, parser, type checker, reference evaluator, conformance | **done** |
 | 2 | Mongoose models, draft/validate/publish API, audit, optimistic concurrency | partial: domain rules validate on save |
 | 3 | Editor, autocomplete, diagnostics, simulator, version diff | partial: WAFL condition and action form |
-| 4 | Canonical artifact, second-runtime evaluator, signing, atomic activation | partial: supported expressions compile into the Go agent runtime |
+| 4 | Canonical artifact, second-runtime evaluator, signing, atomic activation | partial: Go runtime parses, compiles, and evaluates WAFL natively; signing/artifact pipeline pending |
 | 5 | Reputation, bot score, detectors, rate limiting, versioned datasets | not started |
 | 6 | SFT generation, validation, dedup, splits, semantic evaluation | not started |
